@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.8.2 - Literal catalog search - 07/12/2026
+
+### Fixed
+- Catalog search escapes `\`, `%`, and `_` in user queries and uses an SQL `ESCAPE` clause, so these characters match literally instead of acting as `LIKE` wildcards.
+
+### Added
+- Unit and integration tests for literal wildcard searches, including `%`, `_`, `!`, and `\`, and for searching by title and author.
+
 ## v0.8.1 - Repository hygiene - 23/11/2026
 
 ### Removed
