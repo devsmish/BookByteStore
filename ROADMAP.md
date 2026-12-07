@@ -159,5 +159,9 @@
 - [x] CI: both jobs install `requirements-dev.txt`; pip cache keyed on both files
 - [ ] Not verified: the CI run on GitHub and a rebuild of the exe from the slimmer environment
 
+## v0.8.2 — Literal catalog search
+- [x] Escape `\`, `%`, and `_` in catalog search queries and add an SQL `ESCAPE` clause so these characters match literally
+- [x] Add unit coverage for the SQL and escaping helper, plus integration coverage for wildcard queries and title/author searches
+
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots

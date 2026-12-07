@@ -1,5 +1,16 @@
 from app.models import Book
 
+# Escape character for LIKE. A backslash would be ambiguous (it is also the escape character of SQL string
+# literals and `ESCAPE '\\'` breaks under NO_BACKSLASH_ESCAPES), so a plain character is used instead.
+LIKE_ESCAPE = "!"
+
+
+def escape_like(text):
+    """Make `text` match literally inside a LIKE pattern: `%` and `_` are wildcards, LIKE_ESCAPE is the escape."""
+    for char in (LIKE_ESCAPE, "%", "_"):  # the escape character itself must be escaped first
+        text = text.replace(char, LIKE_ESCAPE + char)
+    return text
+
 
 class BookRepository:
     def __init__(self, read_connection, edit_connection):
@@ -12,10 +23,14 @@ class BookRepository:
             return [self._to_book(row) for row in cursor.fetchall()]
 
     def search(self, query, only_in_stock=True):
-        sql = "SELECT * FROM books WHERE (title LIKE %s OR author LIKE %s) AND deleted_at IS NULL"
+        sql = (
+            "SELECT * FROM books WHERE "
+            f"(title LIKE %s ESCAPE '{LIKE_ESCAPE}' OR author LIKE %s ESCAPE '{LIKE_ESCAPE}') "
+            "AND deleted_at IS NULL"
+        )
         if only_in_stock:
             sql += " AND stock > 0"
-        like_query = f"%{query.strip()}%"
+        like_query = f"%{escape_like(query.strip())}%"
         with self._read.cursor() as cursor:
             cursor.execute(sql, (like_query, like_query))
             return [self._to_book(row) for row in cursor.fetchall()]

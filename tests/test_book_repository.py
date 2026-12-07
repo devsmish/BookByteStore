@@ -1,7 +1,9 @@
 from decimal import Decimal
 from unittest.mock import MagicMock
 
-from app.db.books import BookRepository
+import pytest
+
+from app.db.books import BookRepository, escape_like
 
 
 def make_connection(fetchall_return=None, fetchone_return=None, rowcount=1):
@@ -42,6 +44,51 @@ def test_search_filters_deleted():
 
     sql = cursor.execute.call_args[0][0]
     assert "deleted_at IS NULL" in sql
+
+
+def test_search_sql_has_an_escape_clause_for_both_like_conditions():
+    read_conn, cursor = make_connection(fetchall_return=[])
+    edit_conn, _ = make_connection()
+
+    BookRepository(read_conn, edit_conn).search("dune")
+
+    sql = cursor.execute.call_args[0][0]
+    assert sql.count("LIKE %s ESCAPE '!'") == 2
+
+
+def test_search_escapes_wildcards_typed_by_the_user():
+    read_conn, cursor = make_connection(fetchall_return=[])
+    edit_conn, _ = make_connection()
+
+    BookRepository(read_conn, edit_conn).search("100%")
+
+    params = cursor.execute.call_args[0][1]
+    assert params == ("%100!%%", "%100!%%")
+
+
+def test_search_strips_the_query_and_wraps_it_in_wildcards():
+    read_conn, cursor = make_connection(fetchall_return=[])
+    edit_conn, _ = make_connection()
+
+    BookRepository(read_conn, edit_conn).search("  dune ")
+
+    assert cursor.execute.call_args[0][1] == ("%dune%", "%dune%")
+
+
+@pytest.mark.parametrize(
+    "raw, escaped",
+    [
+        ("dune", "dune"),
+        ("100%", "100!%"),
+        ("a_b", "a!_b"),
+        ("hello!", "hello!!"),
+        ("%_!", "!%!_!!"),  # the escape character is escaped first, so inserted escapes are not doubled
+        ("a\\b", "a\\b"),  # a backslash is an ordinary character here
+        ("", ""),
+    ],
+)
+def test_escape_like(raw, escaped):
+    assert escape_like(raw) == escaped
 
 
 def test_get_by_id_excludes_deleted_by_default():

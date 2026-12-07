@@ -38,6 +38,11 @@ python -m app.main
 Upon the first launch, `init_db()` will create the database and tables (`books`, `users`, `purchases`) using the edit 
 connection.
 
+### Catalog search
+
+Search filters books by title or author. The characters `%`, `_`, and `\` in a query are treated literally rather
+than as `LIKE` wildcards. For example, searching for `100%` matches titles containing the exact text `100%`.
+
 ### GUI (under development)
 
 ```bash
@@ -137,6 +142,7 @@ BookByteStore/
     └── integration/                                   # real-MySQL tests (opt-in, see "Running Tests")
         ├── integration/                                   # real-MySQL tests (opt-in, see "Running Tests")
         ├── conftest.py                                    # real MySQL connection/DB fixtures & BBS_TEST_DB_* safeguards
+        ├── test_search_wildcards.py                      # literal LIKE wildcard search tests
         ├── test_stale_reads.py                            # read isolation & cross-connection balance visibility tests
         ├── test_rowcount_semantics.py                     # PyMySQL CLIENT.FOUND_ROWS matched vs affected row tests
         └── test_transactions_and_limits.py                # explicit rollback safety & DECIMAL/schema boundary tests
