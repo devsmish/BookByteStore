@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v0.8.3 - Local development and test databases - 08/12/2026
+
+### Added
+- Separate persistent Docker Compose MySQL services for the working catalog and integration tests, with database files stored under `D:\DB\BookByteStore`.
+- A guarded `python -m scripts.seed_local_db` command to initialize the working schema and import the catalog from `books.txt` once.
+- A local integration-test runner that reads `BBS_TEST_DB_*` from `.env` and refuses non-local or non-test targets.
+- Documentation for configuring local credentials, starting services, seeding data, running tests, stopping/removing containers, and retaining or intentionally deleting database files.
+
 ## v0.8.2 - Literal catalog search - 07/12/2026
 
 ### Fixed

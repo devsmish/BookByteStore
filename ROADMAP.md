@@ -163,5 +163,11 @@
 - [x] Escape `\`, `%`, and `_` in catalog search queries and add an SQL `ESCAPE` clause so these characters match literally
 - [x] Add unit coverage for the SQL and escaping helper, plus integration coverage for wildcard queries and title/author searches
 
+## v0.8.3 — Local development and test databases
+- [x] Configure separate persistent local MySQL services for the working catalog and integration tests
+- [x] Add a guarded seed command for importing `books.txt` into an empty working database
+- [x] Load integration-test settings from `.env` and restrict the runner to the local test database
+- [x] Document setup, seeding, test execution, stopping containers, and preserving or intentionally deleting local database files
+
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots

@@ -76,12 +76,21 @@ credentials) only in `.env`. If enabled, local Mongo data is stored in
 
 ## Stopping
 
+Stop individual services while keeping their containers:
+
 ```powershell
 docker compose stop mysql
 docker compose --profile integration-test stop mysql-test
 docker compose --profile local-mongo stop mongo
 ```
 
-`docker compose down` removes containers but leaves all database files in
-`D:\DB\BookByteStore`. Do not manually delete those folders unless you intend to erase the
-corresponding databases.
+Remove all project containers and the Compose network, including services from the optional profiles:
+
+```powershell
+docker compose --profile integration-test --profile local-mongo down
+```
+
+This removes containers and the network but leaves the bind-mounted database files in
+`D:\DB\BookByteStore`. Do not use container cleanup as a database reset: the data remains on disk.
+Only delete `D:\DB\BookByteStore\mysql`, `D:\DB\BookByteStore\mysql-test`, or
+`D:\DB\BookByteStore\mongo` when you intentionally want to permanently erase the corresponding database.
