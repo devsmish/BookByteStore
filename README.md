@@ -15,17 +15,82 @@ interface during the initial development phase; a Tkinter-based GUI is planned f
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
+if [ ! -f .env ]; then cp .env.example .env; fi
 ```
 
 ### Database via Docker (recommended for local development)
 
-```bash
-docker compose up -d
+If `.env` does not exist, create it from the example and then set local database passwords there.
+Keep the Atlas URI in `.env`; do not commit that file or overwrite an existing `.env`.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Starts MySQL (books/users/purchases) and MongoDB (search query logs) with data stored on disk at `D:\DB`. See `../docker` for details.
-The `.env.example` file already contains credentials matching this compose file.
+Create the persistent host directories and start the working MySQL service:
+
+```powershell
+New-Item -ItemType Directory -Force -Path `
+  D:\DB\BookByteStore\mysql, `
+  D:\DB\BookByteStore\mysql-test, `
+  D:\DB\BookByteStore\mongo
+
+docker compose up -d mysql
+docker compose ps mysql
+```
+
+Wait until MySQL reports `healthy`, then initialize the schema and seed the catalog:
+
+```powershell
+python -m scripts.seed_local_db
+```
+
+The seed command imports `books.txt` once and refuses to add rows if the `books` table is already populated.
+The working database is available on `127.0.0.1:3308`; its files persist under `D:\DB\BookByteStore\mysql`.
+Launch the application with `python -m app.main`.
+
+### Test the application
+
+Run unit and GUI tests separately from the real-MySQL integration tests:
+
+```powershell
+python -m pytest tests --ignore=tests/integration -q
+```
+
+Start the isolated integration-test database, wait until it reports `healthy`, then run the guarded test runner:
+
+```powershell
+docker compose --profile integration-test up -d mysql-test
+docker compose --profile integration-test ps mysql-test
+python -m scripts.run_integration_tests
+```
+
+The test database listens on `127.0.0.1:3307`, uses `D:\DB\BookByteStore\mysql-test`, and is separate from the
+working database. Integration fixtures recreate only the `bookstore_test` schema. The runner reads the
+`BBS_TEST_DB_*` values from `.env` and refuses any target other than the local test database.
+
+MongoDB Atlas is configured through `.env`. To use the optional local MongoDB service, set `MONGO_URI` in `.env`
+for that service and run `docker compose --profile local-mongo up -d mongo`. See
+[docker/README.md](./docker/README.md) for the full setup, permissions, and database lifecycle details.
+
+### Stop and remove local containers
+
+Stop services while keeping their containers:
+
+```powershell
+docker compose stop mysql
+docker compose --profile integration-test stop mysql-test
+docker compose --profile local-mongo stop mongo
+```
+
+Remove the project containers and network:
+
+```powershell
+docker compose --profile integration-test --profile local-mongo down
+```
+
+This removes containers and the Compose network, but **does not delete database files** in
+`D:\DB\BookByteStore`. Do not remove those host directories unless you intentionally want to erase the databases.
 
 Without Docker: connect your own MySQL/MongoDB instances and fill in `.env` manually.
 
@@ -167,14 +232,14 @@ Logging:
 ## Format books.txt
 
 ```
-Title,Author,Price,Stock
+ID,Title,Author,Price ($),Stock
 ```
 
 ## Running Tests
 ```bash
 pip install -r requirements-dev.txt         # runtime + pytest, pytest-cov, ruff
-pytest
-pytest --cov=app --cov-report=term-missing  # coated
+python -m pytest tests --ignore=tests/integration -q
+python -m pytest tests --ignore=tests/integration --cov=app --cov-report=term-missing
 ruff check app tests                        # linter
 ```
 
@@ -199,24 +264,14 @@ The unit tests use mocked connections, so they cannot see transaction/isolation 
 semantics (e.g. stale reads on a long-lived connection, `cursor.rowcount`). `tests/integration` runs the
 real application code against a real MySQL server.
 
-> **They `DROP` and re-create a database.** For safety they never read `.env`, run only when the
-> dedicated `BBS_TEST_DB_*` variables are set, and refuse a database whose name does not contain `test`.
-> Never point them at your real database.
+> **Integration fixtures drop and recreate their test schema.** Never point them at a working or production
+> database. The local runner reads only `BBS_TEST_DB_*` from `.env` and refuses targets other than
+> `127.0.0.1:3307/bookstore_test`; the fixtures also refuse database names without `test`.
 
-```bash
-# Linux/macOS
-BBS_TEST_DB_HOST=127.0.0.1 BBS_TEST_DB_USER=root BBS_TEST_DB_PASSWORD=secret \
-BBS_TEST_DB_NAME=bookstore_itest pytest tests/integration -v
-```
-
-```powershell
-# Windows PowerShell
-$env:BBS_TEST_DB_HOST="127.0.0.1"; $env:BBS_TEST_DB_USER="root"; $env:BBS_TEST_DB_PASSWORD="secret"
-$env:BBS_TEST_DB_NAME="bookstore_itest"; pytest tests/integration -v
-```
-
-Without these variables the integration tests are simply skipped, so plain `pytest` keeps working.
-In CI they run in a separate `integration` job against a MySQL 8.0 service container.
+For local setup and test execution, follow the Docker workflow above. The test service has a separate data
+directory and listens only on `127.0.0.1:3307`; it cannot connect to the working database on port `3308`.
+The runner exports the test settings for pytest; the fixtures themselves do not load `.env`.
+CI runs integration tests in a separate job against MySQL 8.0.
 
 ## Roadmap
 
