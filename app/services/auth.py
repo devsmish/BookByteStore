@@ -1,6 +1,6 @@
 from app.config import is_admin
 from app.exceptions import InvalidCredentialsError, InvalidInputError, UsernameTakenError
-from app.limits import MAX_MONEY, MAX_PASSWORD_BYTES, MAX_USERNAME_LEN
+from app.limits import MAX_MONEY, MAX_PASSWORD_BYTES, MAX_USERNAME_LEN, MIN_PASSWORD_LEN
 from app.logging_config import get_logger
 from app.models import User
 
@@ -18,6 +18,8 @@ class AuthService:
             raise InvalidInputError("Username and password cannot be empty")
         if len(username) > MAX_USERNAME_LEN:
             raise InvalidInputError(f"Username is too long (maximum {MAX_USERNAME_LEN} characters)")
+        if len(password) < MIN_PASSWORD_LEN:
+            raise InvalidInputError(f"Password is too short (minimum {MIN_PASSWORD_LEN} characters)")
         if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
             raise InvalidInputError(f"Password is too long (maximum {MAX_PASSWORD_BYTES} bytes)")
         if balance < 0:
