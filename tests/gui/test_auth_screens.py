@@ -4,6 +4,7 @@ from decimal import Decimal
 from app.gui.screens.home import HomeScreen
 from app.gui.screens.login import LoginScreen
 from app.gui.screens.register import RegisterScreen
+from app.limits import MIN_PASSWORD_LEN
 from tests.gui.helpers import click, color, label_texts
 
 
@@ -79,7 +80,7 @@ def test_register_instead_opens_registration_and_back_returns(h):
 
 def test_register_success_returns_to_login_with_message(h):
     click(h.screen, "Register instead")
-    fill_register(h.screen, "bob", "pw123", "25")
+    fill_register(h.screen, "bob", "password123", "25")
     click(h.screen, "Register")
 
     assert isinstance(h.screen, LoginScreen)
@@ -91,10 +92,10 @@ def test_register_success_returns_to_login_with_message(h):
 
 def test_registered_user_can_log_in(h):
     click(h.screen, "Register instead")
-    fill_register(h.screen, "bob", "pw123", "25")
+    fill_register(h.screen, "bob", "password123", "25")
     click(h.screen, "Register")
 
-    h.login("bob", "pw123")
+    h.login("bob", "password123")
 
     assert isinstance(h.screen, HomeScreen)
     assert "Welcome, bob!" in label_texts(h.screen)
@@ -104,7 +105,7 @@ def test_registered_user_can_log_in(h):
 def test_register_taken_username_shows_error(h):
     click(h.screen, "Register instead")
     screen = h.screen
-    fill_register(screen, "alice", "pw123")
+    fill_register(screen, "alice", "password123")
     click(screen, "Register")
 
     assert h.screen is screen
@@ -124,7 +125,7 @@ def test_register_empty_fields_show_error(h):
 def test_register_invalid_balance_shows_error(h):
     click(h.screen, "Register instead")
     screen = h.screen
-    fill_register(screen, "bob", "pw123", "abc")
+    fill_register(screen, "bob", "password123", "abc")
     click(screen, "Register")
 
     assert h.screen is screen
@@ -135,7 +136,7 @@ def test_register_invalid_balance_shows_error(h):
 def test_register_negative_balance_shows_error(h):
     click(h.screen, "Register instead")
     screen = h.screen
-    fill_register(screen, "bob", "pw123", "-5")
+    fill_register(screen, "bob", "password123", "-5")
     click(screen, "Register")
 
     assert screen.error_label.cget("text") == "Balance cannot be negative"
@@ -145,8 +146,40 @@ def test_register_negative_balance_shows_error(h):
 def test_failed_registration_keeps_what_was_typed(h):
     click(h.screen, "Register instead")
     screen = h.screen
-    fill_register(screen, "alice", "pw123", "10")
+    fill_register(screen, "alice", "password123", "10")
     click(screen, "Register")
 
     assert screen.username_var.get() == "alice"
     assert screen.balance_var.get() == "10"
+
+
+def test_registration_screen_states_the_password_rule(h):
+    click(h.screen, "Register instead")
+
+    assert f"At least {MIN_PASSWORD_LEN} characters" in label_texts(h.screen)
+
+
+def test_register_short_password_shows_error_and_creates_nothing(h):
+    click(h.screen, "Register instead")
+    screen = h.screen
+    fill_register(screen, "bob", "x" * (MIN_PASSWORD_LEN - 1), "10")
+    click(screen, "Register")
+
+    assert h.screen is screen
+    assert screen.error_label.cget("text") == f"Password is too short (minimum {MIN_PASSWORD_LEN} characters)"
+    assert color(screen.error_label) == "red"
+    assert not any(user.username == "bob" for user in h.users.users.values())
+
+
+def test_register_password_of_the_minimum_length_is_accepted(h):
+    click(h.screen, "Register instead")
+    fill_register(h.screen, "bob", "x" * MIN_PASSWORD_LEN, "10")
+    click(h.screen, "Register")
+
+    assert isinstance(h.screen, LoginScreen)
+
+
+def test_existing_account_with_a_short_password_can_still_log_in(h):
+    h.login("alice", "secret")
+
+    assert isinstance(h.screen, HomeScreen)

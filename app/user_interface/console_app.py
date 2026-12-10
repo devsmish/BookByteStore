@@ -1,4 +1,5 @@
 from app.exceptions import BookstoreError
+from app.limits import MIN_PASSWORD_LEN
 from app.money import parse_money
 from app.user_interface.user_menu import UserMenu
 
@@ -28,7 +29,7 @@ class ConsoleApp:
 
     def _register(self):
         username = input("Enter username: ")
-        password = input("Enter password: ")
+        password = input(f"Enter password (at least {MIN_PASSWORD_LEN} characters): ")
         try:
             balance = parse_money(input("Enter balance: "))
         except ValueError:

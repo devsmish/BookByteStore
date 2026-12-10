@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from app.exceptions import BookstoreError
+from app.limits import MIN_PASSWORD_LEN
 from app.money import parse_money
 
 
@@ -27,17 +28,21 @@ class RegisterScreen(ttk.Frame):
         self.password_var = tk.StringVar()
         ttk.Entry(wrapper, textvariable=self.password_var, show="*").grid(row=2, column=1, pady=4)
 
-        ttk.Label(wrapper, text="Starting balance:").grid(row=3, column=0, sticky="e", padx=(0, 8), pady=4)
+        ttk.Label(wrapper, text=f"At least {MIN_PASSWORD_LEN} characters", foreground="gray").grid(
+            row=3, column=1, sticky="w"
+        )
+
+        ttk.Label(wrapper, text="Starting balance:").grid(row=4, column=0, sticky="e", padx=(0, 8), pady=4)
         self.balance_var = tk.StringVar(value="0")
         balance_entry = ttk.Entry(wrapper, textvariable=self.balance_var)
-        balance_entry.grid(row=3, column=1, pady=4)
+        balance_entry.grid(row=4, column=1, pady=4)
         balance_entry.bind("<Return>", lambda event: self._register())
 
         self.error_label = ttk.Label(wrapper, text="", foreground="red")
-        self.error_label.grid(row=4, column=0, columnspan=2, pady=(8, 8))
+        self.error_label.grid(row=5, column=0, columnspan=2, pady=(8, 8))
 
         button_row = ttk.Frame(wrapper)
-        button_row.grid(row=5, column=0, columnspan=2)
+        button_row.grid(row=6, column=0, columnspan=2)
         ttk.Button(button_row, text="Register", command=self._register).pack(side="left", padx=4)
         ttk.Button(button_row, text="Back to login", command=self._go_to_login).pack(side="left", padx=4)
 

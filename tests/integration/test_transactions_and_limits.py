@@ -11,10 +11,10 @@ from app.exceptions import InvalidInputError
 def test_unexpected_error_rolls_back_the_whole_purchase(make_session, monkeypatch, raw):
     seed = make_session()
     seed.admin.add_book("Neuromancer", "Gibson", Decimal("8.00"), 3)
-    seed.auth.register("bob", "pw", Decimal("100.00"))
+    seed.auth.register("bob", "password1", Decimal("100.00"))
 
     s = make_session()
-    bob = s.auth.login("bob", "pw")
+    bob = s.auth.login("bob", "password1")
     book = s.catalog.list_books()[0]
 
     def lock_timeout(self, *args, **kwargs):
@@ -35,7 +35,7 @@ def test_unexpected_error_rolls_back_the_whole_purchase(make_session, monkeypatc
 
 def test_top_up_beyond_the_column_limit_is_a_domain_error(make_session, raw):
     s = make_session()
-    s.auth.register("rich", "pw", Decimal("99999990.00"))
+    s.auth.register("rich", "password1", Decimal("99999990.00"))
     user_id = raw("SELECT id FROM users WHERE username='rich'")[0][0]
 
     with pytest.raises(InvalidInputError):
@@ -49,8 +49,8 @@ def test_top_up_beyond_the_column_limit_is_a_domain_error(make_session, raw):
     lambda s: s.admin.add_book("T", "A" * 150, Decimal("1.00"), 1),
     lambda s: s.admin.add_book("T", "A", Decimal("100000000.00"), 1),
     lambda s: s.admin.add_book("T", "A", Decimal("1.00"), 10**12),
-    lambda s: s.auth.register("u" * 150, "pw", Decimal("1.00")),
-    lambda s: s.auth.register("u", "pw", Decimal("100000000.00")),
+    lambda s: s.auth.register("u" * 150, "password1", Decimal("1.00")),
+    lambda s: s.auth.register("u", "password1", Decimal("100000000.00")),
 ])
 def test_values_that_do_not_fit_the_schema_are_domain_errors(make_session, call):
     with pytest.raises(InvalidInputError):
@@ -70,6 +70,15 @@ def test_importing_a_file_with_a_utf8_bom_does_not_store_the_bom(make_session, r
 def test_login_works_on_a_database_created_before_the_is_admin_column(make_session, raw):
     raw("ALTER TABLE users DROP COLUMN is_admin")  # emulate a schema from an older version
 
-    make_session().auth.register("old", "pw", Decimal("1.00"))
+    make_session().auth.register("old", "password1", Decimal("1.00"))
 
-    assert make_session().auth.login("old", "pw").username == "old"
+    assert make_session().auth.login("old", "password1").username == "old"
+
+
+def test_account_with_a_short_password_created_before_the_rule_still_logs_in(make_session):
+    from app.db.users import UserRepository
+
+    s = make_session()
+    UserRepository(s.read, s.edit).create("legacy", "pw", Decimal("5.00"))
+
+    assert s.auth.login("legacy", "pw").username == "legacy"
