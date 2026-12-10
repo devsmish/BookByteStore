@@ -169,5 +169,11 @@
 - [x] Load integration-test settings from `.env` and restrict the runner to the local test database
 - [x] Document setup, seeding, test execution, stopping containers, and preserving or intentionally deleting local database files
 
+## v0.8.4 — Minimum registration password length
+- [x] Require a minimum of 8 characters for newly registered passwords while preserving the 72-byte bcrypt limit
+- [x] Show the password requirement in both CLI and GUI registration flows
+- [x] Keep login behavior unchanged for accounts created before the requirement
+- [x] Update unit, GUI, and integration tests for the rule and existing short-password accounts
+
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots

@@ -12,3 +12,4 @@ MAX_TITLE_LEN = 200                 # books.title    VARCHAR(200)
 MAX_AUTHOR_LEN = 100                # books.author   VARCHAR(100)
 MAX_USERNAME_LEN = 100              # users.username VARCHAR(100)
 MAX_PASSWORD_BYTES = 72             # bcrypt only uses the first 72 bytes of a password
+MIN_PASSWORD_LEN = 8                # registration policy, counted in characters

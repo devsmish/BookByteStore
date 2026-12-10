@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## v0.8.4 - Minimum registration password length - 10/12/2026
+
+### Added
+- Registration now requires passwords to be at least 8 characters; the requirement is shown in both the CLI and GUI.
+- Tests cover short-password rejection, the minimum boundary, Unicode character counting, and the existing 72-byte bcrypt limit.
+
+### Changed
+- The minimum applies only to new registrations. Existing accounts with shorter passwords can still log in.
+
 ## v0.8.3 - Local development and test databases - 08/12/2026
 
 ### Added

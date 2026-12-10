@@ -119,6 +119,12 @@ from `pip` (e.g., `sudo apt install python3-tk` on Debian/Ubuntu); it is not
 included in `requirements.txt` because `tkinter` is not installed via `pip`.
 On Windows/macOS, it is usually included in the standard Python installation.
 
+### Registration password requirements
+
+New passwords must contain at least 8 characters and no more than 72 UTF-8 bytes. The minimum is shown
+in both the console prompt and GUI registration screen. This requirement applies only to registration;
+existing accounts with shorter passwords can still log in.
+
 ### Building an executable (Windows)
 
 ```bash
@@ -146,7 +152,7 @@ BookByteStore/
     ├── logging_config.py        # centralized logger configuration (file rotation + console handler)
     ├── main.py                    # entry point, assembling repositories/services & global exception handling
     ├── money.py                 # parse_money() utility for Decimal conversion & ROUND_HALF_UP rounding
-    ├── limits.py                # limits mirroring the DB schema (DECIMAL(10,2), INT, VARCHAR sizes, bcrypt 72 bytes)
+    ├── limits.py                # shared validation limits, including 8-char registration minimum and bcrypt 72-byte maximum
     ├── models.py                # domain models: Book (with deleted_at), User, Purchase (Decimal for monetary attributes)
     ├── exceptions.py             # domain exceptions
     ├── bootstrap.py               # Services: building repositories/services for CLI and GUI
@@ -162,10 +168,10 @@ BookByteStore/
     │   ├── admin_service.py                 # AdminService (book CRUD, file import, soft-delete management & restoration)
     │   └── search_logs.py                    # SearchLogRepository (MongoDB logs)
     ├── user_interface/                         # console UI — all input()/print() here
-    │   ├── console_app.py                        # ConsoleApp: registration/login
+    │   ├── console_app.py                         # ConsoleApp: registration prompt includes the minimum password length
     │   ├── user_menu.py                           # UserMenu
-    │   ├── admin_menu.py                           # AdminMenu (includes option to view & restore deleted books)
-    │   └── formatting.py                            # shared output functions
+    │   ├── admin_menu.py                          # AdminMenu (includes option to view & restore deleted books)
+    │   └── formatting.py                          # shared output functions
     ├─  gui/                                     # Tkinter interface
     │   ├── app.py                               # BookstoreApp: root window, screen switching controller
     │   ├── dialogs.py                           # Messagebox: confirm
@@ -173,7 +179,7 @@ BookByteStore/
     │   └── screens/                             # Application screens
     │       ├── admin.py                         # AdminScreen
     │       ├── login.py                         # LoginScreen
-    │       ├── register.py                      # RegisterScreen
+    │       ├── register.py                      # RegisterScreen with the minimum password length hint
     │       ├── home.py                          # HomeScreen
     │       ├── history.py                       # HistoryScreen
     │       ├── top_up_dialog.py                 # TopUpDialog
@@ -182,7 +188,7 @@ BookByteStore/
     │       └── catalog.py                       # CatalogScreen (ttk.Treeview, search, non-blocking warning label, inline book purchasing & dynamic balance/stock updates)
     tests/                                             # pytest suite
     ├── conftest.py                                    # fake repository fixtures mirroring SQL semantics
-    ├── test_auth_service.py                           # AuthService tests
+    ├── test_auth_service.py                           # AuthService tests, including password length boundaries and legacy login
     ├── test_purchase_service.py                       # PurchaseService & soft-delete history tests
     ├── test_admin_service.py                          # AdminService tests
     ├── test_catalog_service.py                        # CatalogService tests
@@ -198,7 +204,7 @@ BookByteStore/
     │   ├── helpers.py                                 # find/click buttons, read tables
     │   ├── test_harness.py                            # tests of the retry helper (Tcl start-up glitches on Windows)
     │   ├── test_gui_robustness.py                     # unhandled Tk callback errors are logged and shown
-    │   ├── test_auth_screens.py                       # login & registration
+    │   ├── test_auth_screens.py                       # login & registration, password rule hint and validation
     │   ├── test_navigation.py                         # Home / Catalog / History / Admin, role-dependent buttons
     │   ├── test_catalog_screen.py                     # browsing, search (incl. search-log warning), purchase
     │   ├── test_history_screen.py                     # purchase history
@@ -207,10 +213,10 @@ BookByteStore/
     └── integration/                                   # real-MySQL tests (opt-in, see "Running Tests")
         ├── integration/                                   # real-MySQL tests (opt-in, see "Running Tests")
         ├── conftest.py                                    # real MySQL connection/DB fixtures & BBS_TEST_DB_* safeguards
-        ├── test_search_wildcards.py                      # literal LIKE wildcard search tests
+        ├── test_search_wildcards.py                       # literal LIKE wildcard search tests
         ├── test_stale_reads.py                            # read isolation & cross-connection balance visibility tests
         ├── test_rowcount_semantics.py                     # PyMySQL CLIENT.FOUND_ROWS matched vs affected row tests
-        └── test_transactions_and_limits.py                # explicit rollback safety & DECIMAL/schema boundary tests
+        └── test_transactions_and_limits.py                # rollback/schema limits and login for legacy short-password accounts
 ```
 
 ## Configuration (.env)
