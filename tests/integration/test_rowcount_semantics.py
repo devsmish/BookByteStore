@@ -13,10 +13,10 @@ def test_saving_a_book_without_changes_is_not_an_error(make_session):
 def test_a_free_book_can_be_purchased(make_session):
     seed = make_session()
     seed.admin.add_book("Freebie", "Anon", Decimal("0.00"), 3)
-    seed.auth.register("alice", "pw", Decimal("10.00"))
+    seed.auth.register("alice", "password1", Decimal("10.00"))
 
     s = make_session()
-    user = s.auth.login("alice", "pw")
+    user = s.auth.login("alice", "password1")
     book = s.catalog.list_books()[0]
 
     assert s.purchase.purchase(user.id, book.id, 1) == Decimal("0.00")
