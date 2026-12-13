@@ -175,5 +175,11 @@
 - [x] Keep login behavior unchanged for accounts created before the requirement
 - [x] Update unit, GUI, and integration tests for the rule and existing short-password accounts
 
+## v0.8.5 — Quoted CSV fields and import feedback
+- [x] Parse book imports as four-field CSV rows so quoted titles and authors can contain commas
+- [x] Preserve compatibility with plain four-field files and UTF-8 BOMs
+- [x] Report successfully imported and skipped rows, including skipped line numbers, in the GUI and CLI
+- [x] Add unit, CLI, GUI, and integration coverage for quoted fields and malformed rows
+
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots

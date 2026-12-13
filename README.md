@@ -237,9 +237,25 @@ Logging:
 
 ## Format books.txt
 
+One book per line, with four comma-separated fields:
+
 ```
-ID,Title,Author,Price ($),Stock
+Title,Author,Price,Stock
 ```
+
+A field that contains a comma must be wrapped in double quotes. A quote inside a quoted field is doubled:
+
+```
+"Dune, Part One",Herbert,10.00,5
+"The ""Big"" Book","Herbert, Frank",12.50,3
+Plain Title,Plain Author,7.00,2
+```
+
+- If a book with the same title and author already exists, `Stock` is added to it; its price is not changed.
+- The file is read as UTF-8 (a BOM is fine). Blank lines are ignored.
+- Rows that cannot be imported (wrong number of fields, malformed quotes, invalid price or stock, or an empty or
+  overlong title or author) are skipped. The import summary reports how many rows were imported and skipped,
+  including the line numbers of skipped rows. The CLI also prints the reason for each skipped row.
 
 ## Running Tests
 ```bash

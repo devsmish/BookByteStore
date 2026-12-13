@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## v0.8.5 - Commas in book titles and import feedback - 13/12/2026
+
+### Added
+- Book-file imports now use CSV parsing, allowing quoted titles and authors to contain commas while preserving the existing four-field format.
+- Import results report imported rows, added stock copies, and skipped rows with line numbers; the CLI also shows skip reasons.
+- Unit, CLI, GUI, and integration tests cover quoted fields, malformed rows, UTF-8 BOMs, and import summaries.
+
 ## v0.8.4 - Minimum registration password length - 10/12/2026
 
 ### Added
