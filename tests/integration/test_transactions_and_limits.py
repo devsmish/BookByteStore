@@ -82,3 +82,18 @@ def test_account_with_a_short_password_created_before_the_rule_still_logs_in(mak
     UserRepository(s.read, s.edit).create("legacy", "pw", Decimal("5.00"))
 
     assert s.auth.login("legacy", "pw").username == "legacy"
+
+
+def test_importing_a_quoted_title_with_a_comma_stores_it_whole(make_session, raw, tmp_path):
+    path = tmp_path / "books.txt"
+    path.write_text(
+        '"Dune, Part One",Herbert,10.00,5\nnot a valid line\n',
+        encoding="utf-8",
+    )
+
+    result = make_session().admin.import_from_file(str(path))
+
+    assert [(row.line, row.reason) for row in result.skipped] == [
+        (2, "expected 4 fields, found 1")
+    ]
+    assert [row[0] for row in raw("SELECT title FROM books")] == ["Dune, Part One"]
