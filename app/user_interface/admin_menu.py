@@ -2,6 +2,8 @@ from app.exceptions import BookstoreError
 from app.money import parse_money
 from app.user_interface.formatting import print_books
 
+MAX_PRINTED_SKIPS = 20
+
 
 class AdminMenu:
     def __init__(self, admin_service):
@@ -101,8 +103,12 @@ class AdminMenu:
     def _import_from_file(self):
         filename = input("Enter file name: ").strip()
         try:
-            added = self._admin.import_from_file(filename)
-            print(f"{added} new books loaded.")
+            result = self._admin.import_from_file(filename)
+            print(result.summary())
+            for row in result.skipped[:MAX_PRINTED_SKIPS]:
+                print(f"  line {row.line}: {row.reason}")
+            if len(result.skipped) > MAX_PRINTED_SKIPS:
+                print(f"  ... and {len(result.skipped) - MAX_PRINTED_SKIPS} more (see the log)")
         except FileNotFoundError:
             print(f"File not found: {filename}")
         except (BookstoreError, ValueError) as e:

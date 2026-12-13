@@ -97,7 +97,7 @@ class AdminScreen(ttk.Frame):
             return
 
         try:
-            added = self.app.services.admin.import_from_file(filename)
+            result = self.app.services.admin.import_from_file(filename)
         except FileNotFoundError:
             self.result_label.config(text=f"File not found: {filename}", foreground="red")
             return
@@ -106,7 +106,13 @@ class AdminScreen(ttk.Frame):
             return
 
         self._refresh()
-        self.result_label.config(text=f"{added} new books loaded.", foreground="green")
+        if not result.skipped:
+            color = "green"
+        elif result.rows:
+            color = "darkorange"
+        else:
+            color = "red"
+        self.result_label.config(text=result.summary(), foreground=color)
 
     def _go_deleted(self):
         from app.gui.screens.deleted_books import DeletedBooksScreen
