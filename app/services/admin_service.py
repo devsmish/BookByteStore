@@ -75,7 +75,13 @@ class AdminService:
             raise
         for row in skipped[:MAX_LOGGED_SKIPS]:
             logger.warning("Import from '%s': line %s skipped: %s", filename, row.line, row.reason)
-        logger.info("Imported %s copies from %s rows in file '%s' (%s rows skipped)", added, rows, filename, len(skipped))
+        logger.info(
+            "Imported %s copies from %s rows in file '%s' (%s rows skipped)",
+            added,
+            rows,
+            filename,
+            len(skipped),
+        )
         return ImportResult(added=added, rows=rows, skipped=skipped)
 
     @classmethod
