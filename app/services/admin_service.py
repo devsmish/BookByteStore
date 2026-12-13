@@ -1,10 +1,15 @@
+import csv
+
 from app.exceptions import BookNotFoundError, InvalidInputError
 from app.limits import MAX_AUTHOR_LEN, MAX_INT, MAX_MONEY, MAX_TITLE_LEN
 from app.logging_config import get_logger
-from app.models import Book
+from app.models import Book, ImportResult, SkippedRow
 from app.money import parse_money
 
 logger = get_logger(__name__)
+
+IMPORT_FIELD_COUNT = 4
+MAX_LOGGED_SKIPS = 50
 
 
 class AdminService:
@@ -46,35 +51,58 @@ class AdminService:
         logger.info("Admin restored book #%s", book_id)
 
     def import_from_file(self, filename):
+        """Import one title, author, price, stock record per line; quoted fields may contain commas."""
         added = 0
-        skipped = 0
+        rows = 0
+        skipped = []
         try:
-            # utf-8-sig: files saved by Excel ("CSV UTF-8") or older Notepad start with a BOM,
-            # which would otherwise end up inside the first book's title.
             with open(filename, encoding="utf-8-sig") as file:
-                for line in file:
-                    parts = line.strip().split(",")
-                    if len(parts) != 4:
-                        skipped += 1
-                        continue  # skip invalid lines
-                    title, author, price, stock = (part.strip() for part in parts)
+                for line_number, line in enumerate(file, start=1):
+                    text = line.strip()
+                    if not text:
+                        continue
                     try:
-                        price = parse_money(price)
-                        stock = int(stock)
-                        self._validate(title, author, price, stock)
-                    except (ValueError, InvalidInputError):
-                        skipped += 1
-                        continue  # skip rows with an invalid or out-of-range value
+                        title, author, price, stock = self._parse_import_line(text)
+                    except InvalidInputError as exc:
+                        skipped.append(SkippedRow(line_number, str(exc)))
+                        continue
                     self._books.upsert_by_title_author(title, author, price, stock)
                     added += stock
+                    rows += 1
             self._books.commit()
         except Exception:
-            # Without this, the rows already upserted stay pending on the shared connection
-            # and the next unrelated commit() would persist a half-finished import.
             self._books.rollback()
             raise
-        logger.info("Imported %s books from file '%s' (%s lines skipped)", added, filename, skipped)
-        return added
+        for row in skipped[:MAX_LOGGED_SKIPS]:
+            logger.warning("Import from '%s': line %s skipped: %s", filename, row.line, row.reason)
+        logger.info(
+            "Imported %s copies from %s rows in file '%s' (%s rows skipped)",
+            added,
+            rows,
+            filename,
+            len(skipped),
+        )
+        return ImportResult(added=added, rows=rows, skipped=skipped)
+
+    @classmethod
+    def _parse_import_line(cls, text):
+        try:
+            fields = next(csv.reader([text], skipinitialspace=True, strict=True))
+        except csv.Error:
+            raise InvalidInputError("malformed line (check the quotes)") from None
+        if len(fields) != IMPORT_FIELD_COUNT:
+            raise InvalidInputError(f"expected {IMPORT_FIELD_COUNT} fields, found {len(fields)}")
+        title, author, price, stock = (field.strip() for field in fields)
+        try:
+            price = parse_money(price)
+        except ValueError:
+            raise InvalidInputError("invalid price") from None
+        try:
+            stock = int(stock)
+        except ValueError:
+            raise InvalidInputError("invalid stock") from None
+        cls._validate(title, author, price, stock)
+        return title, author, price, stock
 
     @staticmethod
     def _validate(title, author, price, stock):
