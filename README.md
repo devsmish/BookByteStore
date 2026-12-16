@@ -221,6 +221,14 @@ BookByteStore/
 
 ## Configuration (.env)
 
+### MySQL connection recovery
+
+If MySQL drops a connection, the application opens a replacement automatically. A failed read query is retried
+once on the new connection. Write queries are never automatically retried, because the server may already have
+received them; if a connection is lost during a purchase, the incomplete transaction is rolled back and the
+application reports an error without changing the stock or balance. The next database operation can use the
+replacement connection without restarting the application.
+
 Two MySQL connections:
 - **read** — for SELECT operations only (viewing books, login)
 - **edit** — for INSERT/UPDATE/CREATE (registration, purchase, book downloading, database initialization)

@@ -134,7 +134,7 @@
 - [x] Input limits mirroring the schema (`../app/limits.py`); `parse_money` rejects NaN/Infinity/out-of-range; bcrypt 72-byte limit; UTF-8 BOM in imports
 - [x] GUI: unhandled callback errors are logged and shown
 - [x] `tests/integration` against a real MySQL (opt-in) + CI job `integration`
-- [ ] Not done, only reported: automatic reconnect after the server drops an idle connection (`wait_timeout`)
+- [x] Automatic recovery after dropped MySQL connections (implemented in v0.8.6; see below)
 
 ## v0.7.0 — Windows executable (PyInstaller)
 - [x] `bookstore.spec` + `../build_scripts/build.py` (single-file GUI build, `.env.example` staged next to the exe), `../requirements-build.txt`
@@ -180,6 +180,12 @@
 - [x] Preserve compatibility with plain four-field files and UTF-8 BOMs
 - [x] Report successfully imported and skipped rows, including skipped line numbers, in the GUI and CLI
 - [x] Add unit, CLI, GUI, and integration coverage for quoted fields and malformed rows
+
+## v0.8.6 — Recovery from dropped MySQL connections
+- [x] Replace dropped read/edit connections automatically using the original connection settings
+- [x] Retry failed reads once, but never automatically retry writes that may have reached the server
+- [x] Roll back incomplete purchases after connection loss and allow subsequent operations to continue
+- [x] Add provider unit tests and real-MySQL integration coverage for read recovery and purchase rollback
 
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots
