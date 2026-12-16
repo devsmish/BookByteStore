@@ -221,6 +221,14 @@ BookByteStore/
 
 ## Configuration (.env)
 
+### MySQL connection recovery
+
+If MySQL drops a connection, the application opens a replacement automatically. A failed read query is retried
+once on the new connection. Write queries are never automatically retried, because the server may already have
+received them; if a connection is lost during a purchase, the incomplete transaction is rolled back and the
+application reports an error without changing the stock or balance. The next database operation can use the
+replacement connection without restarting the application.
+
 Two MySQL connections:
 - **read** — for SELECT operations only (viewing books, login)
 - **edit** — for INSERT/UPDATE/CREATE (registration, purchase, book downloading, database initialization)
@@ -293,7 +301,8 @@ real application code against a real MySQL server.
 For local setup and test execution, follow the Docker workflow above. The test service has a separate data
 directory and listens only on `127.0.0.1:3307`; it cannot connect to the working database on port `3308`.
 The runner exports the test settings for pytest; the fixtures themselves do not load `.env`.
-CI runs integration tests in a separate job against MySQL 8.0.
+CI runs integration tests in a separate job against MySQL 8.0 installed on the `ubuntu-24.04` runner; it does not
+pull a MySQL Docker image or require Docker Hub credentials.
 
 ## Roadmap
 

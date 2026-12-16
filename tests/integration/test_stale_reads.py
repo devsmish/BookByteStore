@@ -65,3 +65,15 @@ def test_history_and_stock_reflect_a_purchase_immediately(make_session):
 
     assert len(s.purchase.history(user.id)) == 1
     assert [b.stock for b in s.catalog.list_books()] == [3]
+
+
+def test_catalog_read_recovers_after_its_mysql_connection_is_killed(make_session, raw):
+    session = make_session()
+    session.admin.add_book("Connection Recovery", "Test", Decimal("10.00"), 2)
+    killed_connection_id = session.read.connection_id
+    raw("KILL CONNECTION %s", (killed_connection_id,))
+
+    books = session.catalog.list_books()
+
+    assert any(book.title == "Connection Recovery" for book in books)
+    assert session.read.connection_id != killed_connection_id

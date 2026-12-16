@@ -4,7 +4,9 @@ from decimal import Decimal
 import pymysql
 import pytest
 
+from app.database import DatabaseConnectionError
 from app.db.purchases import PurchaseRepository
+from app.db.users import UserRepository
 from app.exceptions import InvalidInputError
 
 
@@ -97,3 +99,29 @@ def test_importing_a_quoted_title_with_a_comma_stores_it_whole(make_session, raw
         (2, "expected 4 fields, found 1")
     ]
     assert [row[0] for row in raw("SELECT title FROM books")] == ["Dune, Part One"]
+
+
+def test_lost_edit_connection_rolls_back_purchase_and_next_purchase_works(make_session, raw, monkeypatch):
+    session = make_session()
+    session.admin.add_book("Connection Recovery", "Test", Decimal("10.00"), 3)
+    user = session.auth.register("recovery-user", "password1", Decimal("100.00"))
+    original_decrease_balance = UserRepository.decrease_balance
+
+    def kill_connection_before_balance_update(repository, user_id, amount):
+        raw("KILL CONNECTION %s", (session.edit.connection_id,))
+        return original_decrease_balance(repository, user_id, amount)
+
+    monkeypatch.setattr(UserRepository, "decrease_balance", kill_connection_before_balance_update)
+
+    with pytest.raises(DatabaseConnectionError, match="connection was lost"):
+        session.purchase.purchase(user.id, session.catalog.list_books()[0].id, 1)
+
+    assert raw("SELECT stock FROM books WHERE title = %s", ("Connection Recovery",))[0][0] == 3
+    assert raw("SELECT balance FROM users WHERE id = %s", (user.id,))[0][0] == Decimal("100.00")
+    assert raw("SELECT COUNT(*) FROM purchases WHERE user_id = %s", (user.id,))[0][0] == 0
+
+    monkeypatch.setattr(UserRepository, "decrease_balance", original_decrease_balance)
+    assert session.purchase.purchase(user.id, session.catalog.list_books()[0].id, 1) == Decimal("10.00")
+    assert raw("SELECT stock FROM books WHERE title = %s", ("Connection Recovery",))[0][0] == 2
+    assert raw("SELECT balance FROM users WHERE id = %s", (user.id,))[0][0] == Decimal("90.00")
+    assert raw("SELECT COUNT(*) FROM purchases WHERE user_id = %s", (user.id,))[0][0] == 1

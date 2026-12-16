@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v0.8.6 - MySQL connection recovery - 16/12/2026
+
+### Added
+- Dropped MySQL connections are replaced automatically. A failed read is retried once; write queries are not retried.
+- If a connection is lost during a purchase, the incomplete transaction is rolled back and the purchase fails with
+  a clear error, without partially changing stock or balance. Subsequent database operations can continue without
+  restarting the application.
+- Unit and real-MySQL integration tests cover read recovery and purchase rollback/recovery.
+- CI integration tests use MySQL 8.0 installed on the GitHub-hosted runner instead of pulling a Docker image.
+
 ## v0.8.5 - Commas in book titles and import feedback - 13/12/2026
 
 ### Added
