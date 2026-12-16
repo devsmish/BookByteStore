@@ -41,26 +41,13 @@ jobs:
   integration:
     # tests/integration against a real MySQL 8.0. The unit tests use mocked connections, so they cannot
     # see transaction/isolation behaviour or driver semantics (stale reads, rowcount) - this job can.
-    runs-on: ubuntu-latest
-
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: ci_root_password
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=20
+    runs-on: ubuntu-24.04
 
     env:
       BBS_TEST_DB_HOST: 127.0.0.1
       BBS_TEST_DB_PORT: "3306"
       BBS_TEST_DB_USER: root
-      BBS_TEST_DB_PASSWORD: ci_root_password
+      BBS_TEST_DB_PASSWORD: root
       BBS_TEST_DB_NAME: bookbytestore_itest
 
     steps:
@@ -77,6 +64,17 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
+
+      - name: Start MySQL
+        run: |
+          sudo systemctl start mysql.service
+          mysqladmin ping --host=127.0.0.1 --user=root --password=root
+          server_version="$(mysql --host=127.0.0.1 --user=root --password=root --batch --skip-column-names --execute='SELECT VERSION()')"
+          echo "MySQL server version: ${server_version}"
+          if [[ "${server_version}" != 8.0.* ]]; then
+            echo "::error::Expected MySQL 8.0; found ${server_version}"
+            exit 1
+          fi
 
       - name: Integration tests
         run: pytest tests/integration -v
