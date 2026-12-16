@@ -186,6 +186,7 @@
 - [x] Retry failed reads once, but never automatically retry writes that may have reached the server
 - [x] Roll back incomplete purchases after connection loss and allow subsequent operations to continue
 - [x] Add provider unit tests and real-MySQL integration coverage for read recovery and purchase rollback
+- [x] Run CI integration tests against runner-installed MySQL 8.0 without a Docker service image or Docker Hub credentials
 
 ## v1.0 — Release
 - Packaging, final README/GUI screenshots

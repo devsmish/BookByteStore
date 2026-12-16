@@ -10,6 +10,7 @@
   a clear error, without partially changing stock or balance. Subsequent database operations can continue without
   restarting the application.
 - Unit and real-MySQL integration tests cover read recovery and purchase rollback/recovery.
+- CI integration tests use MySQL 8.0 installed on the GitHub-hosted runner instead of pulling a Docker image.
 
 ## v0.8.5 - Commas in book titles and import feedback - 13/12/2026
 
